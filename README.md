@@ -135,4 +135,26 @@ All API failures return JSON in this format:
 
 ## Screenshots
 
-- Placeholder: Add application screenshots here.
+### Registration Page
+
+![Registration Page](./screenshots/registration-page.png)
+
+### Create Success
+
+![Create Success](./screenshots/create-success.png)
+
+### People List
+
+![People List](./screenshots/people-list.png)
+
+### Edit Mode
+
+![Edit Mode](./screenshots/edit-mode.png)
+
+### Update Success
+
+![Update Success](./screenshots/update-success.png)
+
+### Delete Success
+
+![Delete Success](./screenshots/delete-success.png)

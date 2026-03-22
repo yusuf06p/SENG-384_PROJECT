@@ -5,14 +5,12 @@ dotenv.config({
   path: path.resolve(__dirname, "../../.env"),
 });
 
-const requiredEnvVars = [
-  "DB_HOST",
-  "DB_PORT",
-  "DB_NAME",
-  "DB_USER",
-  "DB_PASSWORD",
-  "PORT",
-];
+const storageMode = process.env.STORAGE_MODE || "database";
+const requiredEnvVars = ["PORT"];
+
+if (storageMode !== "memory") {
+  requiredEnvVars.push("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD");
+}
 
 const missingEnvVars = requiredEnvVars.filter((key) => !process.env[key]);
 
@@ -23,6 +21,7 @@ if (missingEnvVars.length > 0) {
 module.exports = {
   port: Number(process.env.PORT),
   frontendOrigin: process.env.FRONTEND_ORIGIN || "http://localhost:3000",
+  storageMode,
   db: {
     host: process.env.DB_HOST,
     port: Number(process.env.DB_PORT),

@@ -1,17 +1,14 @@
 const express = require("express");
-const db = require("../db");
 const { sendError } = require("../errors");
+const peopleRepository = require("../peopleRepository");
 const { normalizePersonInput, validateId, validatePersonInput } = require("../validation");
 
 const router = express.Router();
 
 router.get("/people", async (_req, res) => {
   try {
-    const result = await db.query(
-      "SELECT id, full_name, email FROM people ORDER BY id ASC"
-    );
-
-    return res.json(result.rows);
+    const people = await peopleRepository.getAllPeople();
+    return res.json(people);
   } catch (error) {
     console.error("Failed to fetch people:", error);
     return sendError(res, "INTERNAL_SERVER_ERROR");
@@ -26,16 +23,13 @@ router.get("/people/:id", async (req, res) => {
   }
 
   try {
-    const result = await db.query(
-      "SELECT id, full_name, email FROM people WHERE id = $1",
-      [idValidation.id]
-    );
+    const person = await peopleRepository.getPersonById(idValidation.id);
 
-    if (result.rowCount === 0) {
+    if (!person) {
       return sendError(res, "PERSON_NOT_FOUND");
     }
 
-    return res.json(result.rows[0]);
+    return res.json(person);
   } catch (error) {
     console.error("Failed to fetch person:", error);
     return sendError(res, "INTERNAL_SERVER_ERROR");
@@ -51,18 +45,14 @@ router.post("/people", async (req, res) => {
   }
 
   try {
-    const existingPerson = await db.query("SELECT id FROM people WHERE email = $1", [person.email]);
+    const existingPerson = await peopleRepository.findPersonByEmail(person.email);
 
-    if (existingPerson.rowCount > 0) {
+    if (existingPerson) {
       return sendError(res, "EMAIL_ALREADY_EXISTS");
     }
 
-    const result = await db.query(
-      "INSERT INTO people (full_name, email) VALUES ($1, $2) RETURNING id, full_name, email",
-      [person.fullName, person.email]
-    );
-
-    return res.status(201).json(result.rows[0]);
+    const createdPerson = await peopleRepository.createPerson(person);
+    return res.status(201).json(createdPerson);
   } catch (error) {
     if (error.code === "23505") {
       return sendError(res, "EMAIL_ALREADY_EXISTS");
@@ -88,27 +78,20 @@ router.put("/people/:id", async (req, res) => {
   }
 
   try {
-    const existingPerson = await db.query("SELECT id FROM people WHERE id = $1", [idValidation.id]);
+    const existingPerson = await peopleRepository.getPersonById(idValidation.id);
 
-    if (existingPerson.rowCount === 0) {
+    if (!existingPerson) {
       return sendError(res, "PERSON_NOT_FOUND");
     }
 
-    const duplicateEmail = await db.query(
-      "SELECT id FROM people WHERE email = $1 AND id <> $2",
-      [person.email, idValidation.id]
-    );
+    const duplicateEmail = await peopleRepository.findPersonByEmail(person.email, idValidation.id);
 
-    if (duplicateEmail.rowCount > 0) {
+    if (duplicateEmail) {
       return sendError(res, "EMAIL_ALREADY_EXISTS");
     }
 
-    const result = await db.query(
-      "UPDATE people SET full_name = $1, email = $2 WHERE id = $3 RETURNING id, full_name, email",
-      [person.fullName, person.email, idValidation.id]
-    );
-
-    return res.json(result.rows[0]);
+    const updatedPerson = await peopleRepository.updatePerson(idValidation.id, person);
+    return res.json(updatedPerson);
   } catch (error) {
     if (error.code === "23505") {
       return sendError(res, "EMAIL_ALREADY_EXISTS");
@@ -127,18 +110,15 @@ router.delete("/people/:id", async (req, res) => {
   }
 
   try {
-    const result = await db.query(
-      "DELETE FROM people WHERE id = $1 RETURNING id, full_name, email",
-      [idValidation.id]
-    );
+    const deletedPerson = await peopleRepository.deletePerson(idValidation.id);
 
-    if (result.rowCount === 0) {
+    if (!deletedPerson) {
       return sendError(res, "PERSON_NOT_FOUND");
     }
 
     return res.json({
       message: "PERSON_DELETED",
-      person: result.rows[0],
+      person: deletedPerson,
     });
   } catch (error) {
     console.error("Failed to delete person:", error);
@@ -147,4 +127,3 @@ router.delete("/people/:id", async (req, res) => {
 });
 
 module.exports = router;
-
